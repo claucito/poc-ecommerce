@@ -51,8 +51,11 @@ export default function OfferCountdown({ productId }: Props) {
   }, [endTime, productId])
 
   return (
-    <div className="rounded bg-amber-500/95 px-2 py-1 text-center text-xs font-bold text-white shadow">
-      Oferta termina en {formatRemaining(remaining)}
+    <div className="rounded bg-brand-offer-orange px-3 py-1.5 text-center text-xs font-bold text-white shadow flex items-center justify-center gap-1">
+      <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+      </svg>
+      Oferta: {formatRemaining(remaining)}
     </div>
   )
 }

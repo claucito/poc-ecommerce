@@ -34,16 +34,19 @@ export default function BlockCategoryBlocks({ config }: Props) {
         if (prods.length === 0) return null
         return (
           <section key={cat.id} className="mb-12">
-            <div className="mb-4 flex items-center justify-between">
-              <h2 className="text-2xl font-bold text-stone-800">{cat.name}</h2>
+            <div className="mb-6 flex items-center justify-between border-b border-neutral-200 pb-3">
+              <h2 className="font-serif text-2xl font-bold text-neutral-900">{cat.name}</h2>
               <Link
                 to={`/buscar?categoria=${cat.slug}`}
-                className="text-sm font-medium text-amber-600 hover:text-amber-700"
+                className="text-sm font-semibold text-brand-green hover:text-brand-green/80 transition-colors flex items-center gap-1"
               >
                 Ver todo
+                <svg className="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                </svg>
               </Link>
             </div>
-            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
               {prods.map((p) => (
                 <ProductCard key={p.id} product={p} showCategory />
               ))}

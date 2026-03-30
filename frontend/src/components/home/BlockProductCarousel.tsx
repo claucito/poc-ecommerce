@@ -27,8 +27,10 @@ export default function BlockProductCarousel({ config }: Props) {
   if (list.length === 0) return null
   return (
     <section className="mb-12">
-      <h2 className="mb-4 text-2xl font-bold text-stone-800">{title}</h2>
-      <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory">
+      <div className="mb-6 border-b border-neutral-200 pb-3">
+        <h2 className="font-serif text-2xl font-bold text-neutral-900">{title}</h2>
+      </div>
+      <div className="flex gap-4 overflow-x-auto pb-4 snap-x snap-mandatory scrollbar-hide">
         {list.map((p) => (
           <div key={p.id} className="flex w-44 shrink-0 snap-center sm:w-52">
             <ProductCard product={p} />

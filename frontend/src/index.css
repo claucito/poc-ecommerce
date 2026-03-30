@@ -1,7 +1,54 @@
+@import url('https://fonts.googleapis.com/css2?family=Cardo:wght@400;700&family=Inter:wght@300;400;500;600;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-body {
-  @apply bg-stone-50 text-stone-900 antialiased;
+@layer base {
+  body {
+    @apply bg-neutral-100 text-neutral-900 antialiased;
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Cardo', Georgia, serif;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply bg-brand-dark text-white px-6 py-3 rounded-full font-medium transition-all hover:bg-neutral-900;
+  }
+
+  .btn-offer {
+    @apply bg-brand-offer-orange text-white px-4 py-2 rounded text-sm font-bold uppercase tracking-wide;
+  }
+
+  .btn-offer-red {
+    @apply bg-brand-offer-red text-white px-4 py-2 rounded text-sm font-bold uppercase tracking-wide;
+  }
+
+  .price-original {
+    @apply text-neutral-500 line-through text-sm;
+  }
+
+  .price-final {
+    @apply text-brand-offer-red font-bold text-lg;
+  }
+
+  .price-savings {
+    @apply text-brand-green text-sm font-medium;
+  }
+
+  .badge-discount {
+    @apply absolute top-3 left-3 bg-brand-offer-red text-white text-xs font-bold px-2 py-1 rounded;
+  }
+
+  .badge-offer {
+    @apply absolute top-3 right-3 bg-brand-offer-yellow text-neutral-950 text-xs font-bold px-2 py-1 rounded;
+  }
+
+  .section-title {
+    @apply font-serif text-2xl font-bold text-neutral-900 mb-6;
+  }
 }

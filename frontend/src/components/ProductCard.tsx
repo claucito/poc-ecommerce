@@ -15,6 +15,12 @@ export default function ProductCard({ product, showCategory }: Props) {
   const { original, final, hasDiscount } = productPrice(product)
   const inWishlist = isInWishlist(product.id)
 
+  const discountPct = hasDiscount && product.discount_type === 'percentage'
+    ? product.discount_value
+    : hasDiscount && product.discount_type === 'fixed'
+    ? Math.round((original - final) / original * 100)
+    : 0
+
   const handleWishlistClick = (e: React.MouseEvent) => {
     e.preventDefault()
     e.stopPropagation()
@@ -25,13 +31,13 @@ export default function ProductCard({ product, showCategory }: Props) {
   return (
     <Link
       to={`/producto/${product.slug}`}
-      className="group relative flex h-full w-full flex-col rounded-xl bg-white p-4 shadow-sm ring-1 ring-stone-200/80 transition hover:shadow-md hover:ring-stone-300"
+      className="group relative flex h-full w-full flex-col rounded-xl bg-white p-3 shadow-sm border border-neutral-200 transition hover:shadow-lg hover:border-neutral-300"
     >
       {user && (
         <button
           type="button"
           onClick={handleWishlistClick}
-          className={`absolute right-2 top-2 z-10 rounded-full bg-white/90 p-2 shadow-sm transition hover:bg-white hover:shadow ${inWishlist ? 'text-amber-500' : 'text-stone-500'}`}
+          className={`absolute right-2 top-2 z-10 rounded-full bg-white/90 p-2 shadow transition hover:bg-white hover:shadow-md ${inWishlist ? 'text-brand-offer-red' : 'text-neutral-400'}`}
           aria-label={inWishlist ? 'Quitar de favoritos' : 'Agregar a favoritos'}
         >
           <svg
@@ -44,50 +50,79 @@ export default function ProductCard({ product, showCategory }: Props) {
           </svg>
         </button>
       )}
-      <div className="relative aspect-square shrink-0 overflow-hidden rounded-lg bg-stone-100">
+
+      {/* Discount badge */}
+      {hasDiscount && discountPct > 0 && (
+        <div className="absolute left-2 top-2 z-10">
+          <span className="rounded bg-brand-offer-red px-2 py-1 text-xs font-bold text-white shadow">
+            -{discountPct}%
+          </span>
+        </div>
+      )}
+
+      {/* New badge */}
+      {product.is_new && !hasDiscount && (
+        <span className="absolute left-2 top-2 z-10 rounded bg-brand-green px-2 py-1 text-xs font-bold text-white shadow">
+          Nuevo
+        </span>
+      )}
+
+      <div className="relative aspect-square shrink-0 overflow-hidden rounded-lg bg-neutral-100">
         <img
           src={product.image_url || 'https://picsum.photos/400/400'}
           alt={product.name}
           className="h-full w-full object-cover transition group-hover:scale-105"
         />
-        {product.is_new && (
-          <span className="absolute left-2 top-2 rounded bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-800 shadow-sm">
-            Nuevo
-          </span>
-        )}
-        {product.featured && hasDiscount && (
-          <div className="absolute bottom-2 left-2 right-2">
-            <OfferCountdown productId={product.id} />
+        {hasDiscount && (
+          <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/60 to-transparent p-3">
+            <div className="flex items-baseline gap-2">
+              <span className="text-lg font-bold text-white">
+                ${final.toLocaleString('es-AR')}
+              </span>
+            </div>
           </div>
         )}
       </div>
-      <div className="mt-3 flex min-h-0 flex-1 flex-col">
+
+      <div className="mt-3 flex min-h-0 flex-1 flex-col gap-1">
         {showCategory && product.category && (
-          <p className="text-xs font-medium uppercase tracking-wide text-amber-600">
+          <p className="text-xs font-medium uppercase tracking-wide text-brand-green">
             {product.category.name}
           </p>
         )}
-        <h3 className="mt-0.5 min-h-[2.5rem] font-semibold text-stone-800 line-clamp-2">
+        <h3 className="min-h-[2.5rem] font-semibold text-neutral-900 line-clamp-2 leading-tight">
           {product.name}
         </h3>
-        <div className="mt-auto pt-2">
-          <div className="flex flex-wrap items-baseline gap-2">
-            {hasDiscount ? (
-              <>
-                <span className="text-base text-stone-400 line-through">
-                  ${original.toLocaleString('es-AR')}
-                </span>
-                <span className="text-lg font-bold text-amber-600">
-                  ${final.toLocaleString('es-AR')}
-                </span>
-              </>
-            ) : (
-              <span className="text-lg font-bold text-stone-900">
+
+        {hasDiscount ? (
+          <div className="mt-auto space-y-1">
+            <div className="flex items-baseline gap-2">
+              <span className="text-sm text-neutral-400 line-through">
+                ${original.toLocaleString('es-AR')}
+              </span>
+            </div>
+            <div className="flex items-baseline gap-2">
+              <span className="text-xl font-bold text-brand-offer-red">
                 ${final.toLocaleString('es-AR')}
               </span>
-            )}
+              <span className="text-xs font-medium text-brand-green">
+                ¡Ahorra ${(original - final).toLocaleString('es-AR')}!
+              </span>
+            </div>
           </div>
-        </div>
+        ) : (
+          <div className="mt-auto pt-1">
+            <span className="text-xl font-bold text-neutral-900">
+              ${final.toLocaleString('es-AR')}
+            </span>
+          </div>
+        )}
+
+        {product.featured && hasDiscount && (
+          <div className="mt-2">
+            <OfferCountdown productId={product.id} />
+          </div>
+        )}
       </div>
     </Link>
   )
