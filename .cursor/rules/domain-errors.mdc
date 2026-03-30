@@ -1,0 +1,66 @@
+---
+description: Errores de dominio por paquete y uso con errors.Is en delivery
+globs: "internal/**/errors/*.go, internal/**/delivery/**/*.go"
+alwaysApply: false
+---
+
+# Errores de dominio
+
+## Dónde definirlos
+
+- Cada dominio que necesite errores tipados tiene su paquete `internal/<dominio>/errors/` con variables `var Err* = errors.New("mensaje")`.
+- El delivery del mismo dominio (y otros que llamen a ese use case) importan ese paquete para comparar con `errors.Is`; no se importa el service solo para errores.
+
+Ejemplo `internal/order/errors/errors.go`:
+
+```go
+package errors
+
+import "errors"
+
+var (
+    ErrCartInvalid   = errors.New("carrito inválido o vacío")
+    ErrStock         = errors.New("stock insuficiente")
+    ErrCouponInvalid = errors.New("cupón no válido o expirado")
+)
+```
+
+Ejemplo `internal/user/errors/errors.go`:
+
+```go
+var (
+    ErrInvalidCredentials = errors.New("credenciales inválidas")
+    ErrUserNotFound       = errors.New("usuario no encontrado")
+)
+```
+
+## Cómo usarlos en delivery
+
+- En el handler, tras llamar al use case, comparar con `errors.Is(err, ordererrors.ErrCartInvalid)` para decidir código HTTP.
+- Alias del paquete: `ordererrors`, `usererrors`, etc.
+
+Ejemplo en `internal/order/delivery/http/http.go`:
+
+```go
+import ordererrors "poc_ecommerce/internal/order/errors"
+
+if err := h.orders.CreateOrder(r.Context(), checkout); err != nil {
+    code := http.StatusBadRequest
+    if !errors.Is(err, ordererrors.ErrCartInvalid) && !errors.Is(err, ordererrors.ErrStock) && !errors.Is(err, ordererrors.ErrCouponInvalid) {
+        code = http.StatusInternalServerError
+    }
+    httputil.RespondErr(w, err, code)
+    return
+}
+```
+
+Ejemplo en `internal/customer/delivery/http/http.go` (usa errores de user):
+
+```go
+import usererrors "poc_ecommerce/internal/user/errors"
+
+if errors.Is(err, usererrors.ErrUserNotFound) {
+    http.Error(w, "usuario no encontrado", http.StatusNotFound)
+    return
+}
+```

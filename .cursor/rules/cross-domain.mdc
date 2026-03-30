@@ -1,0 +1,37 @@
+---
+description: Desacoplamiento entre dominios - no importar entidades ajenas, use case con métodos por primitivos
+globs: internal/**/*.go
+alwaysApply: false
+---
+
+# Desacoplamiento entre dominios
+
+## Regla
+
+- El delivery de un dominio **no** debe importar entidades de otro dominio (p. ej. `internal/customer/delivery` no importa `internal/order/entity`).
+- Si un handler necesita datos de otro dominio, se usa un **método del use case** que reciba identificadores o primitivos (email, id, limit, offset) y devuelva lo que corresponda.
+
+## Ejemplo: "Mis órdenes" en customer
+
+- El handler de customer necesita listar órdenes del usuario logueado. En vez de recibir `entity.Filter` o importar `order/entity`, el use case de order expone:
+
+```go
+// internal/order/usecase/usecase.go
+ListOrdersByCustomer(ctx context.Context, customerEmail string, limit, offset int) ([]entity.Order, error)
+```
+
+- El handler de customer solo usa email (de `authcontext.GetUser`) y paginación:
+
+```go
+// internal/customer/delivery/http/http.go
+u := authcontext.GetUser(r.Context())
+list, err := h.orders.ListOrdersByCustomer(r.Context(), u.Email, limit, offset)
+// No importa order/entity; el handler solo recibe []order desde el use case
+```
+
+- Así el contrato entre dominios es el use case (métodos con primitivos/DTOs devueltos), no las entidades internas del otro dominio.
+
+## Resumen
+
+- **Sí**: Handler A llama a use case B con parámetros simples; use case B puede devolver entidades o DTOs de B.
+- **No**: Handler A importa `internal/dominioB/entity` ni construye structs de B; eso queda dentro del dominio B.

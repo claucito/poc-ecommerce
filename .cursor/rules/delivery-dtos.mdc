@@ -1,0 +1,94 @@
+---
+description: DTOs request/response en delivery HTTP y un handler por dominio
+globs: internal/**/delivery/http/*.go
+alwaysApply: false
+---
+
+# Delivery HTTP y DTOs
+
+## Estructura por dominio
+
+- Cada dominio tiene en `internal/<dominio>/delivery/http/`: `dto.go` (request/response), `http.go` (Handler + métodos), `routes.go` (RegisterPublic, RegisterAdmin, RegisterRoutes, etc.).
+- El handler solo depende del use case (y opcionalmente de otro use case inyectado); decodifica el body a DTOs y convierte a entidad solo para llamar al use case.
+
+## DTOs en dto.go
+
+- Request/response del contrato HTTP en el mismo paquete `http`, en `dto.go`.
+- Nombres claros: `CreateCategoryRequest`, `UpdateStatusRequest`, `ValidateOrderResponse`, etc.
+
+Ejemplo `internal/order/delivery/http/dto.go`:
+
+```go
+type CreateOrderRequest struct {
+    CustomerEmail string           `json:"customer_email"`
+    CustomerName  string           `json:"customer_name"`
+    Address       string           `json:"address"`
+    Items         []CartItemRequest `json:"items"`
+    CouponCode    string           `json:"coupon_code,omitempty"`
+}
+
+type UpdateStatusRequest struct {
+    Status string `json:"status"`
+}
+```
+
+Ejemplo `internal/category/delivery/http/dto.go`:
+
+```go
+type CreateCategoryRequest struct {
+    ParentID *int64 `json:"parent_id,omitempty"`
+    Name     string `json:"name"`
+    Slug     string `json:"slug"`
+    Active   bool   `json:"active"`
+}
+```
+
+## Handler: DTO → entidad solo en el handler
+
+- Decodificar body a un struct de `dto.go`, luego mapear a la entidad del dominio y llamar al use case. No exponer entidades como contrato HTTP; el contrato son los DTOs.
+
+Ejemplo en `internal/order/delivery/http/http.go`:
+
+```go
+var req CreateOrderRequest
+if err := json.NewDecoder(r.Body).Decode(&req); err != nil { ... }
+checkout := entity.CheckoutRequest{
+    CustomerEmail: req.CustomerEmail,
+    CustomerName:  req.CustomerName,
+    Address:       req.Address,
+    Phone:         req.Phone,
+    Items:         cartItemsFromRequest(req.Items),
+    CouponCode:    req.CouponCode,
+}
+order, err := h.orders.CreateOrder(r.Context(), checkout)
+```
+
+Ejemplo en `internal/category/delivery/http/http.go`:
+
+```go
+var req CreateCategoryRequest
+if err := json.NewDecoder(r.Body).Decode(&req); err != nil { ... }
+c := &entity.Category{
+    ParentID: req.ParentID, Name: req.Name, Slug: req.Slug, Active: req.Active,
+}
+if err := h.categories.Create(r.Context(), c); err != nil { ... }
+httputil.RespondJSON(w, c)
+```
+
+## Registro de rutas
+
+- En `routes.go` del dominio: funciones `RegisterPublic`, `RegisterAdmin` o `RegisterRoutes` que reciben `chi.Router` y el `*Handler` del mismo paquete.
+
+Ejemplo `internal/order/delivery/http/routes.go`:
+
+```go
+func RegisterPublic(r chi.Router, h *Handler) {
+    r.Post("/orders/validate", h.ValidateOrder)
+    r.Post("/orders", h.CreateOrder)
+    r.Get("/orders/{id}", h.GetOrder)
+}
+func RegisterAdmin(r chi.Router, h *Handler) {
+    r.Get("/orders", h.List)
+    r.Patch("/orders/{id}/status", h.UpdateStatus)
+}
+```

@@ -1,0 +1,63 @@
+---
+description: Arquitectura del backend Go - config, server, rutas por dominio, authcontext
+alwaysApply: true
+---
+
+# Arquitectura del backend
+
+## Configuración
+
+- Toda la configuración se lee en `internal/config/config.go`: `Config`, `Load()` (env + defaults), `PrepareUploadDir(dir)`.
+- El punto de entrada usa solo `config`: no hardcodear puerto, DB_PATH ni JWT_SECRET.
+
+Ejemplo en `cmd/api/main.go`:
+
+```go
+cfg := config.Load()
+db, err := sqlitedb.Open(cfg.DBPath)
+// ...
+uploadDir := config.PrepareUploadDir(cfg.UploadDir)
+srv := httpadapter.NewServer(httpadapter.Config{
+    DB: db, JWTSecret: cfg.JWTSecret, UploadDir: uploadDir, StaticDir: cfg.StaticDir,
+})
+nethttp.ListenAndServe(":"+cfg.Port, srv.Routes())
+```
+
+## Ensamblado HTTP
+
+- Servidor y wiring en `internal/adapters/http/`: `server.go` (struct `Server`, `NewServer(cfg)`), `router.go` (`Routes()`).
+- Cada dominio tiene su handler en `internal/<dominio>/delivery/http/` y registra rutas con funciones `Register*` que reciben `chi.Router` y el handler.
+
+Ejemplo en `router.go`:
+
+```go
+r.Route("/api", func(r chi.Router) {
+    orderhttp.RegisterPublic(r, s.Order)
+    userhttp.RegisterAuth(r, s.Auth)
+})
+r.Route("/api/customer", func(r chi.Router) {
+    r.Use(s.AuthMiddleware)
+    customerhttp.RegisterRoutes(r, s.Customer)
+})
+r.Route("/api/admin", func(r chi.Router) {
+    r.Use(s.AuthMiddleware)
+    r.Use(s.RequireAdmin)
+    categoryhttp.RegisterAdmin(r, s.Categories)
+})
+```
+
+## Auth y contexto
+
+- Usuario autenticado en contexto: `internal/pkg/authcontext`: `SetUser(ctx, user)`, `GetUser(ctx)`.
+- Solo el middleware de auth llama a `SetUser`; los handlers leen con `authcontext.GetUser(r.Context())`.
+- El middleware se construye en adapters: `AuthMiddleware(authSvc)`, `RequireAdmin` (después de AuthMiddleware).
+
+Ejemplo en handler de customer:
+
+```go
+u := authcontext.GetUser(r.Context())
+if u == nil {
+    http.Error(w, "no autorizado", http.StatusUnauthorized)
+    return
+}
+```
